@@ -78,6 +78,7 @@ bash ~/Documents/兒童互動遊戲/pipeline/install_voice.sh
 | `pipeline/PRINCIPLES.md` | 設計語彙＋3D 黏土遊戲做法＋13 條檢查原則＋升級階梯＋閘門 |
 | `.claude/agents/*.md` | 五個角色：scout（Sonnet）、verifier（Opus）、builder（Opus）、tester（Sonnet）、judge（Fable） |
 | `pipeline/playtest.mjs` | Playwright 試玩：每關手機／平板截圖、抓錯誤與橫向捲動 |
+| `pipeline/deadtap.mjs` | 真觸控找「點了沒反應／點了沒過」：每關撒點熱點圖、點歪測試、按鈕被擋或太小、亂點壓力測試（見六之一） |
 | `pipeline/run_nightly.sh` | launchd 呼叫的腳本：pull → claude → 掃金鑰 → push → log |
 | `pipeline/install.sh`、`com.kidsgames.nightly.plist` | 安裝與排程（預設每天 05:00） |
 | `pipeline/state.json` | 今晚是「建新遊戲」還是「打磨」；目前在做哪一個 |
@@ -103,6 +104,27 @@ bash ~/Documents/兒童互動遊戲/pipeline/install_voice.sh
 cd pipeline && npm install && npx playwright install chromium && cd ..
 node pipeline/playtest.mjs --all --levels 3
 ```
+
+## 六之一、找「點了沒反應／點了沒過」（deadtap.mjs）
+
+家長常遇到「點了沒反應」「點了沒過」，其他試玩腳本照答案座標用滑鼠點、還加 `?fast=1`，抓不到。
+`pipeline/deadtap.mjs` 改用**真的手指觸控**（375×812 手機、旁白照常唸），每一關：
+
+- 在 3D 畫面上每 40px 點一下，1 秒內有任何動靜（畫面、字幕、音效、3D 物件動了）就算有反應；
+- 照答案點正中間、往 8 個方向偏 20、30px 各一次，看手指點歪還算不算；另外試「旁白還在唸就點」「連點三下」；
+- 檢查每個按鈕有沒有被別的圖層擋住、有沒有小於 44px；
+- 加 `--monkey` 再從封面亂點、亂拖 2 分鐘，抓錯誤和「20 秒畫面不動」的卡住。
+
+先在專案根目錄開伺服器，再跑（一個遊戲十關約 30 分鐘，建議在背景跑）：
+```bash
+python3 -m http.server 8786 --bind 127.0.0.1 --directory .
+```
+```bash
+node pipeline/deadtap.mjs --game lab/drone-game --hook __dr --port 8786 --monkey
+```
+`--hook` 是遊戲 `app.js` 最後一行的 `window.__xx`；只跑某幾關加 `--levels 1,2,3`；其他選項看腳本開頭的註解。
+結果在 `pipeline/shots/<遊戲>/`：`deadtap-summary.md`（給家長看：哪一關、哪裡點了沒反應、建議怎麼改）、
+`deadtap-L01.png`…（熱點圖：綠＝有反應、紅＝點到東西沒反應、紫＝點歪就沒反應）、`deadtap-results.json`（原始資料）。
 
 ## 七、接自訂網域（買好網域後做一次）
 
