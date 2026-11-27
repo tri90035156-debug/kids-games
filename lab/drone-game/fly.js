@@ -24,7 +24,10 @@ window.FLY = (() => {
       const r = base.getBoundingClientRect(), R = r.width / 2;
       let x = (ev.clientX - r.left - R) / (R * .62), y = -(ev.clientY - r.top - R) / (R * .62);
       const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-      st.x = Math.abs(x) < .12 ? 0 : x; st.y = Math.abs(y) < .12 ? 0 : y;
+      x = Math.abs(x) < .12 ? 0 : x; y = Math.abs(y) < .12 ? 0 : y;
+      // 推一點點也會動：有推就至少 4 成力（孩子常按在圓心附近，原本幾乎不動）
+      const n = Math.hypot(x, y); if (n > 0 && n < 1) { const k = (.4 + .6 * n) / n; x *= k; y *= k; }
+      st.x = x; st.y = y;
     };
     base.addEventListener('pointerdown', ev => { ev.preventDefault(); G.unlockAudio(); st.id = ev.pointerId; try { base.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } setP(ev); el.classList.add('on'); if (s) s.touched = performance.now(); });
     base.addEventListener('pointermove', ev => { if (ev.pointerId === st.id) setP(ev); });

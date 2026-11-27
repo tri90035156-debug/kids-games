@@ -15,6 +15,8 @@
 .dr-stick.R{right:12px}
 .dr-base{position:relative;display:grid;place-items:center;width:150px;height:150px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;
   background:rgba(255,248,238,.8);border:3px solid rgba(93,85,80,.22);box-shadow:0 6px 18px rgba(90,60,20,.16),inset 0 0 0 12px rgba(255,255,255,.4)}
+/* 看不見的感應圈：比畫出來的圓大 30px，手指推到圓外也照樣算推到底 */
+.dr-base:before{content:"";position:absolute;inset:-30px;border-radius:50%;touch-action:none}
 .dr-arw{position:absolute;inset:0;width:100%;height:100%;fill:rgba(93,85,80,.42);pointer-events:none}
 .dr-thumb{display:block;width:40%;height:40%;border-radius:50%;background:#5D5550;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:background .15s;pointer-events:none;will-change:transform}
 .dr-stick.on .dr-thumb,.dr-stick.push .dr-thumb{background:#F2A33A}
@@ -60,7 +62,7 @@
 
 /* 橫的畫面：拍照鈕放在右搖桿左邊，不擋住畫面中間的空拍機 */
 @media (min-width:561px) and (orientation:landscape){
-  .dr-shot{left:auto;right:180px;transform:none}
+  .dr-shot{left:auto;right:200px;transform:none}
 }
 @media (max-width:560px){
   .dr-stick{bottom:8px}
