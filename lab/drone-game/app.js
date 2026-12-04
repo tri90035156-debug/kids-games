@@ -11,6 +11,24 @@
   const note = i => G.note && G.note(i);
   const BG = 0xF7F0E4, SKY = 0xE4EEEC;
   K.init({ bg: BG, ground: 0xF3E8D6 });
+  // 3D 畫面鋪滿整頁（2026-12-05：不要框框）。畫布用 CSS 固定在整個視窗（game.css），這裡只在「畫的那一下」把鏡頭往外延伸：
+  // 原來 .k3 那一塊看到的東西一模一樣，四周多畫出來。畫完就還原，所以取景、點選、標籤位置都照舊，共用的 kit3d.js／space.js 不用改。
+  (function bleed() {
+    const sc = K.scene; if (!K.ok || !sc) return;
+    const sz = new T.Vector2();
+    sc.onBeforeRender = (r, s, cam, rt) => {
+      const el = K.v.el;
+      if (rt || cam !== K.cam || !el.isConnected) return;
+      const c = r.domElement, W = c.clientWidth, H = c.clientHeight, b = el.getBoundingClientRect();
+      if (!W || !H || !b.width || !b.height) return;
+      r.getSize(sz);
+      if (sz.x !== W || sz.y !== H) r.setSize(W, H, false);
+      r.setViewport(0, 0, W, H);   // space.js 每一格都會把畫的範圍設回 .k3 那一塊，這裡改回整個視窗
+      const cr = c.getBoundingClientRect();
+      cam.setViewOffset(b.width, b.height, cr.left - b.left, cr.top - b.top, W, H);
+    };
+    sc.onAfterRender = (r, s, cam) => { if (cam.view && cam.view.enabled) cam.clearViewOffset(); };
+  })();
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const W = (o, k = 150, d = 7) => K.wrap(o, k, d);
   const PT = () => K.portrait();
@@ -63,7 +81,10 @@
   const setBg = c => { K.scene.background.setHex(c); if (K.scene.fog) K.scene.fog.color.setHex(c); };
   const SC = 1.5, SC2 = 1.25;                    // 工作檯上的空拍機放大
   const Y = sc => .04 + DR.GROUND * sc;            // 空拍機停在桌上時，中心的高度
-  function bench() { setBg(BG); const b = DR.bench(); K.add(b, 0, 0, 0); return b; }
+  // 間距放大（2026-12-05 家長：東西太近、沒有空間）：零件彼此離遠一點、鏡頭也跟著拉開，東西本身不變大。手機直的比較窄，放大少一點。
+  const GAP = () => (PT() ? 1.15 : 1.3);
+  const wide = pts => { const g = GAP(); pts.forEach(p => { p.x *= g; p.z *= g; }); return pts; };
+  function bench() { setBg(BG); const b = DR.bench(); b.scale.set(1.35, 1, 1.35); K.add(b, 0, 0, 0); return b; }
   function town() {
     setBg(SKY);
     const t = DR.town(); K.add(t, 0, 0, 0);
@@ -92,7 +113,8 @@
     if (FLY.s) FLY.setAxes({ L: null, R: null });   // 收起搖桿，鏡頭繼續跟著，不跳
     hudOff();
     await say(c.k('end'));
-    await K.card('<b>' + Z('ui.parent') + '：</b>' + Z('p' + n));
+    // 給家長的講解先收成一顆小按鈕，按了才展開（2026-12-05 家長：整段攤開會擋住遊戲畫面）
+    await K.card('<details class="dr-par"><summary><b>' + Z('ui.parent') + '</b><i aria-hidden="true"></i></summary><div>' + Z('p' + n) + '</div></details>');
   }
   // 猜猜看：兩個大按鈕（鍵 1、2）
   async function guess(q, opts, right) {
@@ -159,12 +181,12 @@
   }
   // 喀嚓：白光一閃，用空拍機的相機拍一張，拍立得跳出來再飛進相簿
   let shooting = false;
-  async function takePhoto() {
+  async function takePhoto(o) {
     if (shooting) return '';
     shooting = true;
     sfx('pop');
     const fl = document.createElement('div'); fl.className = 'dr-flash'; K.ov.appendChild(fl); setTimeout(() => fl.remove(), 450);
-    const url = await FLY.snap();
+    const url = await FLY.snap(o);
     album.push(url); if (album.length > 12) album.shift();
     if (hud) {
       const p = document.createElement('div'); p.className = 'dr-pola'; p.innerHTML = '<img alt="">'; if (url) p.firstChild.src = url; hud.box.appendChild(p);
@@ -202,10 +224,10 @@
     const { w, D } = mkDrone({ motors: false, props: false, bat: false, fc: false, cam: false }, SC);
     K.add(w, 0, Y(SC), -.8);
     const tips = D.slots.map(p => { const g = new T.Group(); g.position.copy(p); D.tilt.add(g); return g; });
-    const HOME = pt ? [[-2.7, 3.5], [-.9, 3.9], [.9, 3.9], [2.7, 3.5]] : [[-4.7, -.8], [-4.3, 2.2], [4.3, 2.2], [4.7, -.8]];
+    const HOME = (pt ? [[-2.7, 3.5], [-.9, 3.9], [.9, 3.9], [2.7, 3.5]] : [[-4.7, -.8], [-4.3, 2.2], [4.3, 2.2], [4.7, -.8]]).map(([x, z]) => [x * GAP(), z * GAP()]);
     const LM = 1.9;
     const ms = HOME.map(([x, z]) => { const m = W(DR.looseMotor(), 180, 8); m.scale.setScalar(LM); K.add(m, x, .04 + .15 * LM, z); m.userData.home = m.position.clone(); return m; });
-    K.frameTo(pt ? [V(-3.3, 0, 4.4), V(3.3, 0, 4.4), V(-2.4, 1, -3.2), V(2.4, 1, -3.2)] : [V(-5.4, 0, 3), V(5.4, 0, 3), V(-4.4, 1, -3.4), V(4.4, 1, -3.4)], { elev: 46, elevPt: 52 }, true);
+    K.frameTo(wide(pt ? [V(-3.3, 0, 4.4), V(3.3, 0, 4.4), V(-2.4, 1, -3.2), V(2.4, 1, -3.2)] : [V(-5.4, 0, 3), V(5.4, 0, 3), V(-4.4, 1, -3.4), V(4.4, 1, -3.4)]), { elev: 46, elevPt: 52 }, true);
     for (const k of ['s1', 's2', 's3']) await say(c.k(k));
     const TIPY = K.pos(tips[0]).y;
     const free = [true, true, true, true], done = [false, false, false, false];
@@ -256,14 +278,14 @@
     const pt = PT();
     const { w, D } = mkDrone({ props: false, bat: false, fc: false, cam: false }, SC);
     K.add(w, 0, Y(SC), -.8);
-    K.frameTo(pt ? [V(-3, 0, 4.6), V(3, 0, 4.6), V(-2.4, 1, -3.2), V(2.4, 1, -3.2)] : [V(-4.6, 0, 4), V(4.6, 0, 4), V(-4, 1, -3.4), V(4, 1, -3.4)], { elev: 46, elevPt: 52, top: 46 }, true);
+    K.frameTo(wide(pt ? [V(-3, 0, 4.6), V(3, 0, 4.6), V(-2.4, 1, -3.2), V(2.4, 1, -3.2)] : [V(-4.6, 0, 4), V(4.6, 0, 4), V(-4, 1, -3.4), V(4, 1, -3.4)]), { elev: 46, elevPt: 52, top: 46 }, true);
     await say(c.k('s1')); await say(c.k('s2'));
     const caps = D.motors.map((m, i) => K.cap(m, String(i + 1), .55));
     const has = [false, false, false, false];
     const order = shuffle(['red', 'red', 'blue', 'blue']);
     say(c.k('task'));
     for (const color of order) {
-      const pr = W(DR.looseProp(color), 200, 8); pr.scale.setScalar(SC); K.add(pr, 0, .5, pt ? 3.6 : 3.2); pr.rotation.x = .7;
+      const pr = W(DR.looseProp(color), 200, 8); pr.scale.setScalar(SC); K.add(pr, 0, .5, (pt ? 3.6 : 3.2) * GAP()); pr.rotation.x = .7;
       const tg = K.tag(pr, color === 'red' ? ICON.cw : ICON.ccw, .5);
       K.poke(pr.userData.j, .5); sfx('pop');
       const okI = i => !has[i] && DR.PCOL[i] === color;
@@ -292,15 +314,15 @@
     bench();
     const pt = PT();
     const { w, D } = mkDrone({ bat: false, fc: false, cam: false }, SC2);
-    K.add(w, 0, Y(SC2), pt ? -5.4 : -4.4);
+    K.add(w, 0, Y(SC2), (pt ? -5.4 : -4.4) * GAP());
     await say(c.k('s1'));
-    const sp = pt ? 2.2 : 2.6, BIGS = [1.7, 1.7, 2.6];
+    const sp = (pt ? 2.2 : 2.6) * GAP(), BIGS = [1.7, 1.7, 2.6];
     const mk = [DR.looseBat, DR.looseFc, DR.looseCam];
-    const left = mk.map((f, i) => { const g = W(f(), 170, 8); g.scale.setScalar(BIGS[i]); K.add(g, (i - 1) * sp, .25, pt ? 3.2 : 2.9); K.tag(g, Z(['p.bat', 'p.fc', 'p.cam'][i]), -.25); return g; });
+    const left = mk.map((f, i) => { const g = W(f(), 170, 8); g.scale.setScalar(BIGS[i]); K.add(g, (i - 1) * sp, .25, (pt ? 3.2 : 2.9) * GAP()); K.tag(g, Z(['p.bat', 'p.fc', 'p.cam'][i]), -.25); return g; });
     const ord = shuffle([0, 1, 2]);
     const RF = [DR.bolt, DR.bulb, DR.eye], RL = ['j.power', 'j.think', 'j.photo'];
-    const right = ord.map((r, j) => { const g = W(RF[r](), 170, 8); g.scale.setScalar(r === 2 ? 1.7 : 1.15); K.add(g, (j - 1) * sp, 1.1, pt ? -.6 : -.2); K.tag(g, Z(RL[r]), j === 1 ? -1.75 : -1.25); return g; });
-    K.frameTo(pt ? [V(-3, 0, 4.4), V(3, 0, 4.4), V(-2.4, 1.4, -7.4), V(2.4, 1.4, -7.4)] : [V(-4.4, 0, 4), V(4.4, 0, 4), V(-3.6, 1.4, -6.4), V(3.6, 1.4, -6.4)], { elev: 40, elevPt: 50 }, true);
+    const right = ord.map((r, j) => { const g = W(RF[r](), 170, 8); g.scale.setScalar(r === 2 ? 1.7 : 1.15); K.add(g, (j - 1) * sp, 1.1, (pt ? -.6 : -.2) * GAP()); K.tag(g, Z(RL[r]), j === 1 ? -1.75 : -1.25); return g; });
+    K.frameTo(wide(pt ? [V(-3, 0, 4.4), V(3, 0, 4.4), V(-2.4, 1.4, -7.4), V(2.4, 1.4, -7.4)] : [V(-4.4, 0, 4), V(4.4, 0, 4), V(-3.6, 1.4, -6.4), V(3.6, 1.4, -6.4)]), { elev: 40, elevPt: 50 }, true);
     say(c.k('task'));
     const truth = [0, 1, 2].map(i => ord.indexOf(i)), miss = [0, 0, 0];
     const offC = coach(c.k('task'), () => { const m = K.match.cur; const i = m ? m.done.findIndex(d => !d) : -1; return i >= 0 ? K.hand(left[i], 'drag', right[truth[i]]) : null; });
@@ -322,7 +344,7 @@
     }
     right.forEach(g => { g.visible = false; });
     K.ov.querySelectorAll('.k3-tag').forEach(e => e.remove());
-    K.frameTo(pt ? [V(-2.6, 0, -2.6), V(2.6, 0, -2.6), V(-2.4, 1.4, -7.4), V(2.4, 1.4, -7.4)] : [V(-3.6, 0, -2.2), V(3.6, 0, -2.2), V(-3.4, 1.4, -6.6), V(3.4, 1.4, -6.6)], { elev: 30, elevPt: 34 });
+    K.frameTo(wide(pt ? [V(-2.6, 0, -2.6), V(2.6, 0, -2.6), V(-2.4, 1.4, -7.4), V(2.4, 1.4, -7.4)] : [V(-3.6, 0, -2.2), V(3.6, 0, -2.2), V(-3.4, 1.4, -6.6), V(3.4, 1.4, -6.6)]), { elev: 30, elevPt: 34 });
     D.power(true); sfx('chord');
     await say(c.k('on'));
   });
@@ -334,9 +356,9 @@
     const { w, D } = mkDrone({}, SC2); D.power(true);
     const y0 = Y(SC2); K.add(w, 0, y0, 0);
     // 紙片：一圈放在桌上
-    const ps = DR.papers(10).map((m, i) => { const a = i / 10 * Math.PI * 2 + .3, r = 2.5 + (i % 3) * .4; m.userData.a = a; m.userData.r = r; m.rotation.y = a * 1.7; K.add(m, Math.cos(a) * r, .06, Math.sin(a) * r); return m; });
+    const ps = DR.papers(10).map((m, i) => { const a = i / 10 * Math.PI * 2 + .3, r = (2.5 + (i % 3) * .4) * GAP(); m.userData.a = a; m.userData.r = r; m.rotation.y = a * 1.7; K.add(m, Math.cos(a) * r, .06, Math.sin(a) * r); return m; });
     const air = K.dots(20, .07, K.clay(0xBFE3F2)); K.lv.add(air);
-    K.frameTo(pt ? [V(-3.3, 0, 3.6), V(3.3, 0, 3.6), V(-3.3, 0, -3.4), V(3.3, 3.6, -1)] : [V(-4.6, 0, 3.4), V(4.6, 0, 3.4), V(-4.6, 0, -3.4), V(4.6, 3.8, -1)], { elev: 26, elevPt: 30 }, true);
+    K.frameTo(wide(pt ? [V(-3.3, 0, 3.6), V(3.3, 0, 3.6), V(-3.3, 0, -3.4), V(3.3, 3.6, -1)] : [V(-4.6, 0, 3.4), V(4.6, 0, 3.4), V(-4.6, 0, -3.4), V(4.6, 3.8, -1)]), { elev: 26, elevPt: 30 }, true);
     await say(c.k('s1'));
     const g = await guess(c.k('guess'), [{ icon: 'up', label: 'g.up' }, { icon: 'down', label: 'g.down' }], 1);
     const hb = K.btn({ key: '␣', icon: ICON.fan, label: 'ui.spin', cls: 'hot' });
@@ -399,7 +421,7 @@
     const pt = PT();
     const { w, D } = mkDrone({}, SC2); D.power(true); D.spin = [1.25, 1.25, 1.25, 1.25];
     K.add(w, 0, Y(SC2) + 1.6, 0); bob(D);
-    K.frameTo(pt ? [V(-2.8, 0, 3), V(2.8, 0, 3), V(-2.8, 1.6, -3), V(2.8, 3.6, -1.2)] : [V(-4, 0, 3), V(4, 0, 3), V(-4, 1.6, -3), V(4, 3.8, -1.2)], { elev: 22, elevPt: 26 }, true);
+    K.frameTo(wide(pt ? [V(-2.8, 0, 3), V(2.8, 0, 3), V(-2.8, 1.6, -3), V(2.8, 3.6, -1.2)] : [V(-4, 0, 3), V(4, 0, 3), V(-4, 1.6, -3), V(4, 3.8, -1.2)]), { elev: 22, elevPt: 26 }, true);
     let yv = 0, want = 0;
     K.on(dt => { yv += (want - yv) * Math.min(1, dt * (want ? 1.2 : 1.6)); w.rotation.y += yv * dt; });
     await say(c.k('s1'));
@@ -436,8 +458,8 @@
     const { w, D } = mkDrone({}, SC2); D.power(true);
     const base = 1.1; D.spin = [base, base, base, base];
     const yH = Y(SC2) + 1.3; K.add(w, 0, yH, 0); bob(D);
-    const fl = W(DR.flag('red'), 160, 8); K.add(fl, 0, .04, -4.6);
-    K.frameTo(pt ? [V(-2.4, 0, 2.6), V(4.3, 0, 2.6), V(-2.4, 2.8, -5.2), V(4.3, 2.8, -5.2)] : [V(-4, 0, 3), V(5.6, 0, 3), V(-4, 2.6, -5.2), V(5.6, 2.6, -5.2)], { elev: 34, elevPt: 40, top: 40 }, true);
+    const fl = W(DR.flag('red'), 160, 8); K.add(fl, 0, .04, -4.6 * GAP());
+    K.frameTo(wide(pt ? [V(-2.4, 0, 2.6), V(4.3, 0, 2.6), V(-2.4, 2.8, -5.2), V(4.3, 2.8, -5.2)] : [V(-4, 0, 3), V(5.6, 0, 3), V(-4, 2.6, -5.2), V(5.6, 2.6, -5.2)]), { elev: 34, elevPt: 40, top: 40 }, true);
     await say(c.k('s1')); await say(c.k('s2'));
     const caps = D.motors.map((m, i) => K.cap(m, String(i + 1), .55));
     async function round(need, taskKey, tiltAxis, dir) {
@@ -478,9 +500,9 @@
     const tw = town();
     const pt = PT();
     const { w, dr, D } = mkDrone({}, 1); K.add(w, 0, DR.GROUND, 0);
-    const rc = W(DR.remote(), 160, 8); rc.scale.setScalar(1.1); K.add(rc, 0, .36, 3.4);
+    const rc = W(DR.remote(), 160, 8); rc.scale.setScalar(1.1); K.add(rc, 0, .36, 3.4 * GAP());
     const RM = rc.userData.j.children[0], RU = RM.userData;
-    K.frameTo(pt ? [V(-2.4, 0, 5.2), V(2.4, 0, 5.2), V(-2.2, 1.6, -1.8), V(2.2, 1.6, -1.8)] : [V(-3.4, 0, 5), V(3.4, 0, 5), V(-3, 1.6, -1.8), V(3, 1.6, -1.8)], { elev: 30, elevPt: 36 }, true);
+    K.frameTo(wide(pt ? [V(-2.4, 0, 5.2), V(2.4, 0, 5.2), V(-2.2, 1.6, -1.8), V(2.2, 1.6, -1.8)] : [V(-3.4, 0, 5), V(3.4, 0, 5), V(-3, 1.6, -1.8), V(3, 1.6, -1.8)]), { elev: 30, elevPt: 36 }, true);
     await say(c.k('s1'));
     // 按住電源鈕，讓遙控器和空拍機連起來（電波小點點）
     const hb = K.btn({ key: '␣', icon: ICON.power, label: 'ui.power', cls: 'hot' });
@@ -578,14 +600,15 @@
     const SP = tw.userData.spot, H = 3.4;   // 高過房子屋頂，拍風車才不會被擋住
     const { w, dr, D } = mkDrone({}, 1); D.power(true); K.add(w, 0, H, 0);
     FLY.start({ obj: w, drone: dr, axes: { L: 'x' }, world: tw, lockY: H });
-    const TG = [['c9.mill', SP.mill], ['c9.tree', SP.tree], ['c9.duck', SP.pond]].map(([k, [x, z]]) => ({ k, at: V(x, 0, z) }));
+    // 第三個數字＝照片要對準的高度。小鎮間距拉開以後目標變遠，拍照改用拉近的鏡頭（fov 小＝拉近）
+    const TG = [['c9.mill', SP.mill, 3.6, 34], ['c9.tree', SP.tree, 2.2, 34], ['c9.duck', SP.pond, .4, 24]].map(([k, [x, z], h, fov]) => ({ k, at: V(x, 0, z), zoom: { fov, at: V(x, h, z) } }));
     let ti = -1, busy = false, done = null, hl = null;
     const shoot = async () => {
       if (busy || ti < 0 || ti >= TG.length) return;
       const a = FLY.aim(TG[ti].at);
       if (a.ang >= 20) { sfx('no'); say('c9.miss'); return; }
       busy = true;
-      await takePhoto();
+      await takePhoto(TG[ti].zoom);
       sfx('ok'); note(ti + 4);
       await say('c9.snap');
       busy = false;
@@ -654,7 +677,7 @@
         if (ph === 'go') { s.p.set(LT.x + 4, 3.5, LT.z + 4); s.landed = false; s.yaw = FLY.aim(LT).turn + s.yaw; shoot(); return; }
         if (ph === 'home') { s.p.set(0, DR.GROUND, 0); s.landed = true; s.motor = 0; }
       };
-      const WP = [V(-1, 0, -9.5)], HP = [V(0, 0, -7), V(0, 0, 0)];
+      const WP = [V(-1 * DR.TS, 0, -9.5 * DR.TS)], HP = [V(0, 0, -7 * DR.TS), V(0, 0, 0)];
       let hp = 0;
       aid = () => {
         const s = FLY.s; if (!s || busy) return null;
@@ -690,7 +713,7 @@
     K.level();
     const tw = town();
     const { w, dr, D } = mkDrone({}, 1); D.power(true); K.add(w, 0, DR.GROUND, 0);
-    K.frameTo([V(-3.4, 0, 3.4), V(3.4, 0, 3.4), V(-3, 2, -2.6), V(3, 2, -2.6)], { elev: 24, elevPt: 28 }, true);
+    K.frameTo(wide([V(-3.4, 0, 3.4), V(3.4, 0, 3.4), V(-3, 2, -2.6), V(3, 2, -2.6)]), { elev: 24, elevPt: 28 }, true);
     let tt = 0;
     const spin = K.on(dt => { tt += dt; w.rotation.y = Math.sin(tt * .8) * .5; D.spin = [.5, .5, .5, .5]; });
     const cd = document.createElement('div'); cd.className = 'k3-card'; cd.innerHTML = '<div class="chtitle">' + G.Zs('fin.title') + '</div>'; K.ov.appendChild(cd);

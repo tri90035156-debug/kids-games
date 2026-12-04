@@ -207,14 +207,18 @@ window.FLY = (() => {
     const cp = s.D.cam.getWorldPosition(V());
     const fw = V(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
     cam.position.copy(cp).addScaledVector(fw, .25);
-    const fov0 = cam.fov; cam.fov = 62; cam.aspect = K.v.w / Math.max(1, K.v.h); cam.updateProjectionMatrix();
-    cam.lookAt(V().copy(cp).addScaledVector(fw, 10).add(V(0, -1.6, 0))); cam.updateMatrixWorld();
+    // o.fov＝拉近鏡頭（遠的東西拍大一點）；o.at＝要拍的東西，鏡頭上下對準它的高度（左右還是照機頭的方向）
+    const o = s.snapO || {}; s.snapO = null;
+    const fov0 = cam.fov; cam.fov = o.fov || 62; cam.aspect = K.v.w / Math.max(1, K.v.h); cam.updateProjectionMatrix();
+    if (o.at) { const d = Math.max(2, Math.hypot(o.at.x - cp.x, o.at.z - cp.z)); cam.lookAt(V().copy(cp).addScaledVector(fw, d).setY(o.at.y)); }
+    else cam.lookAt(V().copy(cp).addScaledVector(fw, 10).add(V(0, -1.6, 0)));
+    cam.updateMatrixWorld();
     const was = s.D.root.visible; s.D.root.visible = false;
     if (s.guide) s.guide.visible = false;
     const canvas = K.v.el.querySelector('canvas');
     queueMicrotask(() => { let url = ''; try { url = canvas.toDataURL('image/jpeg', .82); } catch (e) { /* ignore */ } cam.fov = fov0; cam.updateProjectionMatrix(); if (s) s.D.root.visible = was; q(url); });
   }
-  const snap = () => new Promise(res => { if (!s) { res(''); return; } s.snapQ = res; });
+  const snap = o => new Promise(res => { if (!s) { res(''); return; } s.snapO = o || null; s.snapQ = res; });
   // 目標在相機前面嗎：回傳 { ang（度）, dist }
   function aim(to) {
     const dx = to.x - s.p.x, dz = to.z - s.p.z;

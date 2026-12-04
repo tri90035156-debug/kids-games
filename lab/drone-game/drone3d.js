@@ -172,19 +172,21 @@ window.DR = (() => {
   }
 
   // ---------- 小鎮（7～10 關、自由飛）----------
-  const SPOT = {
+  // TS：整個小鎮的間距放大（2026-12-05 家長：東西太近、沒有空間）。東西本身不變大，只是彼此離遠一點。
+  const TS = 1.35, far = ([x, z]) => [x * TS, z * TS];
+  const SPOT = Object.fromEntries(Object.entries({
     pad: [0, 0], house: [-3.8, -.4], mill: [-9, 1.5], tree: [8, -3], pond: [7.5, 4], picnic: [-4.5, -6.5], light: [-9, -12],
-  };
-  const SMALL_TREES = [[-13, -4], [12, -9], [-6, 10], [4, 11], [-12, 7], [13, 7], [6.5, -13], [-2.5, -15.5], [-15, 2], [1, 7.5]];
-  const RINGS = [[0, -5], [4, -9.5], [.5, -13.6]];
+  }).map(([k, p]) => [k, far(p)]));
+  const SMALL_TREES = [[-13, -4], [12, -9], [-6, 10], [4, 11], [-12, 7], [13, 7], [6.5, -13], [-2.5, -15.5], [-15, 2], [10.5, 9.5]].map(far)   // 最後一棵原本在 [1, 7.5]：鏡頭拉遠以後會擋在遙控器前面，移到旁邊;
+  const RINGS = [[0, -5], [4, -9.5], [.5, -13.6]].map(far);
   function town() {
     const g = new T.Group();
-    const R = 17;
+    const R = 17 * TS;
     const ground = new T.Mesh(cylG(R, R, .6, 64), mat('grass')); ground.position.y = -.3; ground.receiveShadow = true;
     const rim = new T.Mesh(cylG(R + .5, R + .5, .7, 64), mat('wood2')); rim.position.y = -.42; rim.receiveShadow = true;
     g.add(ground, rim);
     // 小路：停機坪往燈塔、往風車、往池塘
-    const seg = (a, b, w = 1) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return pc(boxG(w, .04, L), (a[0] + b[0]) / 2, .01, (a[1] + b[1]) / 2, 0, Math.atan2(dx, dz)); };
+    const seg = (a, b, w = 1) => { a = far(a); b = far(b); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return pc(boxG(w, .04, L), (a[0] + b[0]) / 2, .01, (a[1] + b[1]) / 2, 0, Math.atan2(dx, dz)); };
     g.add(mm([seg([0, 0], [-8.6, -3]), seg([-8.6, -3], [-8.6, -10.5]), seg([0, 0], [-8, 1.5]), seg([0, 0], [6.2, 3.4]), seg([0, 0], [7, -2.4])], mat('path')));
     // 停機坪＋H
     const pad = new T.Mesh(cylG(1.7, 1.7, .08, 36), mat('pad')); pad.position.y = .05; pad.receiveShadow = true;
@@ -236,5 +238,5 @@ window.DR = (() => {
     g.userData = { R, obstacles, blades, ducks, spot: SPOT, rings: RINGS };
     return g;
   }
-  return { C, mat, merge, pc, mm, drone, looseMotor, looseProp, looseBat, looseFc, looseCam, bolt, bulb, eye, remote, bench, papers, flag, hoop, arrow, town, GROUND, TIP, PCOL };
+  return { TS, C, mat, merge, pc, mm, drone, looseMotor, looseProp, looseBat, looseFc, looseCam, bolt, bulb, eye, remote, bench, papers, flag, hoop, arrow, town, GROUND, TIP, PCOL };
 })();

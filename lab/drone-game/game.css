@@ -6,7 +6,13 @@
 }
 .big:hover{background:#C9452F}
 .ring{border-color:var(--red)}
-.k3{background:#F7F0E4}
+/* 3D 畫面鋪滿整頁、不要框（2026-12-05 家長回饋）：畫布固定在整個視窗，上面那列、字幕泡泡、下面的按鈕浮在畫面上。
+   .k3 還是原來那一塊（取景、標籤、搖桿都照它算），多出來的部分由 app.js 的 bleed() 把鏡頭往外延伸畫滿。 */
+.k3{background:none;border-radius:0;overflow:visible}
+.k3 .k3-v canvas{position:fixed;left:0;top:0;width:100vw!important;height:100vh!important;height:100dvh!important}
+#top,#say,#foot{position:relative;z-index:2}
+#top,#foot{pointer-events:none}
+#top>*,#foot>*{pointer-events:auto}
 
 /* ---------- 搖桿 ---------- */
 .dr-sticks{position:absolute;inset:0;pointer-events:none}
@@ -75,3 +81,12 @@
   .dr-album img{width:46px;height:34px;border-width:2px}
   .dr-bi{width:54px;height:26px}
 }
+
+/* ---------- 給家長的講解：先收成小按鈕，按了才展開 ---------- */
+.dr-par summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none}
+.dr-par summary::-webkit-details-marker{display:none}
+.dr-par summary>i{width:10px;height:10px;border-right:3px solid var(--maroon);border-bottom:3px solid var(--maroon);transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.dr-par[open] summary{justify-content:flex-start}
+.dr-par[open] summary>i{transform:translateY(2px) rotate(-135deg)}
+.k3-card:has(.dr-par:not([open])){width:auto;padding:2px 22px;border-radius:999px}
+.dr-par summary:focus,.dr-par summary:focus-visible{outline:none}
