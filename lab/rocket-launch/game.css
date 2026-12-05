@@ -1,0 +1,79 @@
+/* 《大火箭怎麼做》《大火箭出發》共用的樣式（兩個資料夾各一份，改了要同步）。共用元件在 style.css、kit3d.css。
+   3D 畫面鋪滿整頁（跟空拍機一樣）；左右箭頭＋噴火按鈕、旁邊的直條（高度／速度／燃料）、倒數的大數字、回收次數。 */
+:root{
+  --bg:#F7F0E4; --paper:#FFF8EE; --paper2:#FFFBF4; --ink:#3B3430; --line:#E8DCC8;
+  --red:#E0533C; --maroon:#9A3A2A; --gold:#EDB92E; --goldsoft:#F6EBCF; --zy:#6F8A5A;
+}
+.big:hover{background:#C9452F}
+.ring{border-color:var(--red)}
+.k3{background:none;border-radius:0;overflow:visible}
+.k3 .k3-v canvas{position:fixed;left:0;top:0;width:100vw!important;height:100vh!important;height:100dvh!important}
+#top,#say,#foot{position:relative;z-index:2}
+#top,#foot{pointer-events:none}
+#top>*,#foot>*{pointer-events:auto}
+
+/* ---------- 左右箭頭＋噴火 ---------- */
+.rk-ctl{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+.rk-lr{display:flex;gap:12px}
+.rk-b{position:relative;display:grid;place-items:center;width:92px;height:92px;border:0;border-radius:50%;pointer-events:auto;touch-action:none;cursor:pointer;color:#5D5550;
+  background:rgba(255,248,238,.92);box-shadow:0 6px 0 rgba(90,60,20,.2),0 12px 22px rgba(90,60,20,.16);transition:transform .08s,background .12s;-webkit-tap-highlight-color:transparent}
+.rk-b:before{content:"";position:absolute;inset:-12px;border-radius:50%}
+.rk-b svg{width:52px;height:52px;display:block;pointer-events:none}
+.rk-b.r svg{transform:scaleX(-1)}
+.rk-b.on,.rk-b:active{transform:translateY(4px) scale(.96);background:#F2A33A;color:#fff}
+.rk-b.f{width:108px;height:108px;background:#F05A3C}
+.rk-b.f.on,.rk-b.f:active{background:#C9452F}
+.rk-b.f svg{width:56px;height:56px;margin-top:-10px}
+.rk-fl{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:700;color:#fff;pointer-events:none}
+.rk-fl .zy{color:#fff}
+.rk-b .kc{position:absolute;right:-4px;top:-6px;font-size:15px;pointer-events:none}
+.rk-b.hint{animation:rk-pulse 1s ease-in-out infinite}
+@keyframes rk-pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,163,58,.75)}50%{box-shadow:0 0 0 18px rgba(242,163,58,0)}}
+@media (hover:none),(pointer:coarse){.rk-b .kc{display:none}}
+
+/* ---------- 旁邊的直條 ---------- */
+.rk-gauge{position:absolute;left:14px;top:14px;bottom:130px;width:26px;pointer-events:none}
+.rk-gauge.right{left:auto;right:14px}
+.rk-gb{position:absolute;inset:0;border-radius:13px;background:rgba(255,248,238,.85);border:3px solid rgba(93,85,80,.28);overflow:hidden}
+.rk-gb b{position:absolute;left:0;right:0;bottom:0;height:0;background:#F2A33A;transition:height .12s linear}
+.rk-gauge.alt .rk-gb b{background:linear-gradient(to top,#BFE3F2,#3C6FB0 70%,#2B2F55)}
+.rk-gauge.fuel .rk-gb b{background:#F2A33A}
+.rk-gauge.spd .rk-gb{background:linear-gradient(to top,#8DCB8A 0 45%,#F3B4A4 45% 100%)}
+.rk-gauge.spd .rk-gb b{display:none}
+.rk-gd{position:absolute;left:50%;width:34px;height:10px;margin:0 0 -5px -17px;border-radius:5px;background:#3B3430;box-shadow:0 2px 4px rgba(0,0,0,.25);bottom:0;transition:bottom .12s linear}
+.rk-gauge.fuel .rk-gd{display:none}
+.rk-gm{position:absolute;left:34px;transform:translateY(50%);white-space:nowrap;font-size:15px;font-weight:700;color:var(--ink);background:rgba(255,248,238,.9);border-radius:10px;padding:1px 7px;line-height:1.5}
+.rk-gauge.right .rk-gm{left:auto;right:34px}
+.rk-gm svg{display:block;width:24px;height:24px}
+.rk-gm.line:before{content:"";position:absolute;left:-36px;top:50%;width:34px;border-top:3px dashed rgba(59,52,48,.6)}
+.rk-gauge.right .rk-gm.line:before{left:auto;right:-36px}
+
+/* ---------- 倒數的大數字 ---------- */
+.rk-num{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:none}
+.rk-num button{position:relative;display:grid;place-items:center;width:132px;height:132px;border:0;border-radius:50%;pointer-events:auto;touch-action:manipulation;cursor:pointer;
+  font:900 84px/1 "Noto Serif TC",serif;color:#fff;background:#F05A3C;box-shadow:0 8px 0 rgba(120,40,20,.3),0 16px 28px rgba(90,60,20,.2);-webkit-tap-highlight-color:transparent}
+.rk-num button:active{transform:translateY(5px)}
+.rk-num button.pop{animation:rk-pop .28s ease-out}
+.rk-num .kc{position:absolute;right:-6px;top:-6px;font-size:16px}
+@keyframes rk-pop{0%{transform:scale(1.25)}100%{transform:none}}
+@media (hover:none),(pointer:coarse){.rk-num .kc{display:none}}
+
+/* ---------- 回收幾次 ---------- */
+.rk-count{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(255,248,238,.92);font:900 26px/1 "Noto Serif TC",serif;color:var(--ink);box-shadow:0 4px 12px rgba(90,60,20,.16);pointer-events:none}
+.rk-count svg{width:26px;height:26px;display:block}
+.rk-count.new{animation:rk-pop .3s ease-out}
+
+@media (max-width:560px){
+  .rk-ctl{bottom:8px;padding:0 8px}
+  .rk-lr{gap:8px}
+  .rk-b{width:76px;height:76px}
+  .rk-b svg{width:42px;height:42px}
+  .rk-b.f{width:92px;height:92px}
+  .rk-b.f svg{width:46px;height:46px}
+  .rk-fl{font-size:13px;bottom:7px}
+  .rk-gauge{width:22px;left:8px;bottom:110px}
+  .rk-gauge.right{right:8px}
+  .rk-gm{font-size:13px;left:28px}
+  .rk-gauge.right .rk-gm{right:28px}
+  .rk-num button{width:112px;height:112px;font-size:70px}
+}
