@@ -90,3 +90,6 @@
 .dr-par[open] summary>i{transform:translateY(2px) rotate(-135deg)}
 .k3-card:has(.dr-par:not([open])){width:auto;padding:2px 22px;border-radius:999px}
 .dr-par summary:focus,.dr-par summary:focus-visible{outline:none}
+/* 上方三顆按鈕放大到 48px 高（2026-12-05 真觸控檢查：原本 40～42px，比孩子手指的 44px 小） */
+#top .pill{min-height:48px}
+#top #sndBtn,#top #rstBtn{width:48px;height:48px}
