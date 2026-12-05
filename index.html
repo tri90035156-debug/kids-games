@@ -21,7 +21,7 @@ h1{color:#3B3430;font-size:clamp(22px,5.4vw,46px);white-space:nowrap}
 h1 .en{font-family:ui-rounded,"Nunito","Avenir Next",system-ui,sans-serif;font-weight:800;font-size:.46em;letter-spacing:.1em;color:var(--maroon);margin-left:.5em;vertical-align:.14em;opacity:.75}
 @media (hover:none){ #hint .keys{display:none} }   /* 觸控裝置不用顯示鍵帽 */
 #c{cursor:default}
-#hint{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:18px;padding:10px 20px;border-radius:999px;background:var(--paper2);border:1px solid var(--line);color:var(--maroon);box-shadow:0 0 0 4px var(--goldsoft);transition:opacity .4s}
+#hint{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 86px);transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:18px;padding:10px 20px;border-radius:999px;background:var(--paper2);border:1px solid var(--line);color:var(--maroon);box-shadow:0 0 0 4px var(--goldsoft);transition:opacity .4s}
 #hint .keys{display:grid;grid-template-columns:repeat(3,auto);gap:3px}
 #hint .keys .kc:first-child{grid-column:2}
 #hint .kc{font-size:16px;min-width:1.6em;height:1.6em}
@@ -54,6 +54,12 @@ h1 .en{font-family:ui-rounded,"Nunito","Avenir Next",system-ui,sans-serif;font-w
 #skySun,#skyMoon{transition:opacity .6s}
 @media (max-width:640px){ #sky{width:84px;left:auto;right:16px;top:72px;transform:none} }
 #stick{position:fixed;left:0;top:0;width:120px;height:120px;border-radius:50%;border:2px solid var(--sage2);background:rgba(255,248,238,.55);pointer-events:none;transform:translate(-50%,-50%);display:none}
+/* 換主角：小車／空拍機／船（場景跟著換成陸地／天空／海洋），空白鍵也能換 */
+#rides{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;padding:6px;border-radius:999px;background:var(--paper2);border:1px solid var(--line);box-shadow:0 0 0 4px var(--goldsoft)}
+#rides button{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--maroon);transition:background .2s,color .2s,transform .2s}
+#rides button:active{transform:scale(.92)}
+#rides button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rides button[aria-pressed="true"]{background:var(--sage);color:#fff}
 #stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:var(--sage);transform:translate(-50%,-50%);box-shadow:0 0 0 4px var(--goldsoft)}
 </style>
 </head>
@@ -71,6 +77,11 @@ h1 .en{font-family:ui-rounded,"Nunito","Avenir Next",system-ui,sans-serif;font-w
 <div id="hint">
   <span class="keys"><span class="kc">↑</span><span class="kc">←</span><span class="kc">↓</span><span class="kc">→</span></span>
   <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M20 26c-5-3-9-7-9-12 0-2 2-3 3-1l3 5V6c0-2 3-2 3 0v9c0-2 3-2 3 0v2c0-2 3-2 3 0v2c0-2 3-2 3 0v6c0 4-3 6-6 6h-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M34 8h8m0 0-3-3m3 3-3 3M14 8H6m0 0 3-3M6 8l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<div id="rides" role="group" aria-label="換主角">
+  <button data-ride="land" aria-label="小車" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-5h9l4 5h3v4"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M9.5 16.5h5"/></svg></button>
+  <button data-ride="sky" aria-label="空拍機" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 6h7M14.5 6h7M6 6v3M18 6v3"/><rect x="8" y="9" width="8" height="5.5" rx="2.7"/><path d="M6 9l2 2M18 9l-2 2M10 14.5l-1.5 4M14 14.5l1.5 4"/></svg></button>
+  <button data-ride="sea" aria-label="船" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 15.5h19l-3 4.5h-13z"/><path d="M11.5 15.5V3.5l6.5 8.5h-6.5"/></svg></button>
 </div>
 <script src="vendor/three.min.js"></script>
 <script src="hub/common.js?v=20261108"></script>
@@ -100,6 +111,12 @@ const P = { bg:0xF7F0E4, coral:0xF05A3C, yellow:0xF7C948, ground:0xF7EEDD, road:
 const clay = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .92, metalness: 0 }, o));
 const T = { ground: clay(P.ground), road: clay(P.road), cream: clay(P.cream), wood: clay(P.wood), woodDark: clay(P.woodDark), sage: clay(P.sage), sage2: clay(P.sage2), leaf: clay(P.leaf), skin: clay(P.skin), hair: clay(P.hair), cheek: clay(P.cheek), blue: clay(P.blue), pink: clay(P.pink), ink: clay(0x3B3430), coral: clay(P.coral), yellow: clay(P.yellow) };
 const ACCM = ACC.map(c => clay(c));
+Object.assign(T, { sand: clay(0xF0DDB2), white: clay(0xFFFFFF), cloud: clay(0xFFFFFF, { emissive: 0x9FB4C8, emissiveIntensity: .22 }), grass: clay(P.sage2) });
+// 主角三選一：land＝小車＋陸地、sky＝空拍機＋天空、sea＝船＋海洋。記在 localStorage，?ride=sky 可以指定（測試用）
+const RIDES = ['land', 'sky', 'sea'];
+let MODE = new URLSearchParams(location.search).get('ride') || localStorage.getItem('hub-ride') || 'land'; if (!RIDES.includes(MODE)) MODE = 'land';
+const FLY = 1.5;                                          // 空拍機飛的高度
+const waveH = (x, z, t) => Math.sin(x * .42 + t * 1.3) * .09 + Math.sin(z * .36 - t * 1.05) * .08 + Math.sin((x + z) * .23 + t * .7) * .06;   // 海浪高度
 
 // ---------- 場景：暖光＋軟影子 ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true });
@@ -129,6 +146,20 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD, 80), MT.ground); g
 const edge = new THREE.Mesh(new THREE.CylinderGeometry(WORLD, WORLD, 1.2, 80, 1, true), T.wood); edge.position.y = -.6; scene.add(edge);   // 桌子的側邊：木頭
 const road = new THREE.Mesh(new THREE.RingGeometry(GATE_R - 7, GATE_R - 4.4, 128), MT.road);   // 路在入口內側約 5 單位（原本 9～11.6，入口在 16） road.rotation.x = -Math.PI / 2; road.position.y = .01; road.receiveShadow = true; scene.add(road);
 
+// 海洋：木頭邊的一盆水，水面慢慢起伏
+const water = new THREE.Mesh(new THREE.RingGeometry(.001, WORLD, 72, 22), new THREE.MeshStandardMaterial({ color: 0x3E9DBD, roughness: .45, metalness: 0 }));
+water.rotation.x = -Math.PI / 2; water.position.y = -.1; water.receiveShadow = true; scene.add(water);
+const wPos = water.geometry.attributes.position;
+function waterStep(t) { for (let i = 0; i < wPos.count; i++) wPos.setZ(i, waveH(wPos.getX(i), -wPos.getY(i), t)); wPos.needsUpdate = true; water.geometry.computeVertexNormals(); }
+// 天空：下面一層雲海、邊緣一圈雲牆（飛到邊邊會被雲擋住）
+const skyG = new THREE.Group(); scene.add(skyG);
+{ let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const puffG = new THREE.SphereGeometry(1, 16, 12);
+  const puff = (x, y, z, s) => { [[0, 0, 0, 1], [.95, -.1, .2, .72], [-.9, -.12, -.15, .66], [.2, .1, -.7, .6]].forEach(([dx, dy, dz, k]) => { const m = new THREE.Mesh(puffG, T.cloud); m.position.set(x + dx * s, y + dy * s, z + dz * s); m.scale.set(s * k * 1.25, s * k * .7, s * k); m.receiveShadow = true; skyG.add(m); }); };
+  for (let i = 0; i < 24; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * WORLD * 1.25; puff(Math.cos(a) * r, -3.2 - rnd() * 3.5, Math.sin(a) * r, 2.2 + rnd() * 2.2); }
+  const NW = Math.round(WORLD * 6.283 / 5.2); for (let i = 0; i < NW; i++) { const a = i / NW * 6.283; puff(Math.cos(a) * (WORLD + 1.6), .4 + rnd() * .8, Math.sin(a) * (WORLD + 1.6), 2.3 + rnd() * .8); }
+}
+
 // ---------- 入口：沒有門。每個遊戲是一個放大的 3D 黏土小物件，站在那個遊戲顏色的圓底座上，車子開到旁邊就進去 ----------
 const CTX = { THREE, M: HUB.M, C: HUB.C, mat: HUB.mat };
 const gates = GAMES.map((g, i) => {
@@ -141,13 +172,18 @@ const gates = GAMES.map((g, i) => {
   let model; try { model = g.build(CTX); } catch (e) { console.error('入口模型建不出來：' + g.dir, e); model = new THREE.Group(); }
   if (!model || !model.isObject3D) model = new THREE.Group();
   model.position.set(0, .5, 0); model.scale.setScalar(2.1); grp.add(model);
+  // 海洋：入口站在小沙島上；天空：站在浮在空中的小島上
+  const isle = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 4.5, .5, 44), T.sand); isle.position.y = -.05; grp.add(isle);
+  const sky = new THREE.Group(); const top = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.1, .6, 40), T.grass); top.position.y = -.31; sky.add(top);
+  const rock = new THREE.Mesh(new THREE.ConeGeometry(3.05, 3.6, 28), T.wood); rock.rotation.x = Math.PI; rock.position.y = -2.4; sky.add(rock); grp.add(sky);
   shadowed(grp);
-  return { grp, model, glow, x, z, excite: 0, near: 0, told: false };
+  return { grp, model, glow, x, z, excite: 0, near: 0, told: false, base: { land: [mat], sea: [isle], sky: [sky, mat] } };
 });
 
 // ---------- 可以撞倒的東西：少少幾樣就好 ----------
 const props = [];
-function addProp(mesh, x, z, r, kind, h) { mesh.position.set(x, 0, z); shadowed(mesh); scene.add(mesh); props.push({ mesh, x, z, vx: 0, vz: 0, r, kind, tip: 0, tipDir: 0, spin: 0, h }); }
+let buildMode = 'land';   // 現在在擺哪個世界的東西；每樣東西只在自己的世界出現
+function addProp(mesh, x, z, r, kind, h, o = {}) { mesh.position.set(x, 0, z); shadowed(mesh); scene.add(mesh); props.push(Object.assign({ mesh, x, z, vx: 0, vz: 0, r, kind, tip: 0, tipDir: 0, spin: 0, h, mode: buildMode, y0: 0, tipK: 1 }, o)); }
 function pin(x, z) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CapsuleGeometry(.3, .9, 4, 12), T.cream); b.position.y = .75; g.add(b); const band = new THREE.Mesh(new THREE.TorusGeometry(.3, .06, 8, 24), ACCM[2]); band.position.y = 1.0; band.rotation.x = Math.PI / 2; g.add(band); addProp(g, x, z, .38, 'pin', 1.4); }
 function block(x, z, m) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m); b.position.y = .5; g.add(b); addProp(g, x, z, .6, 'block', 1); }
 function tree(x, z, s = 1) { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, 1.2, 10), T.woodDark); t.position.y = .6; g.add(t); const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 14), MT.canopy1); c1.position.y = 2.0; g.add(c1); const c2 = new THREE.Mesh(new THREE.SphereGeometry(.8, 16, 12), MT.canopy2); c2.position.set(.6, 2.6, .2); g.add(c2);
@@ -164,13 +200,35 @@ const awayFromGates = (x, z, d = 5.5) => gates.every(g => Math.hypot(g.x - x, g.
 // 桌子變大了：入口和入口中間、靠桌邊的地方各種一棵樹，不會空空的
 gates.forEach((g, i) => { const a = (i + .5) / gates.length * Math.PI * 2 - Math.PI / 2, r = GATE_R + 5; tree(Math.cos(a) * r, Math.sin(a) * r, .9 + (i % 3) * .12); });
 
-// ---------- 小車＋大頭小孩駕駛 ----------
+// 海洋的東西：浮標、漂流木箱、黃色小鴨（撞了會漂走、會響）
+buildMode = 'sea';
+function buoy(x, z) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, .4, 20), T.cream); b.position.y = .1; g.add(b); const c = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.1, 20), T.coral); c.position.y = .85; g.add(c); const l = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), T.yellow); l.position.y = 1.45; g.add(l); addProp(g, x, z, .6, 'pin', 1.5, { tipK: .45 }); }
+function crate(x, z, m) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1, .8, 1), m); b.position.y = .15; g.add(b); const band = new THREE.Mesh(new THREE.BoxGeometry(1.04, .14, 1.04), T.woodDark); band.position.y = .25; g.add(band); g.rotation.y = x * 1.7; addProp(g, x, z, .65, 'block', 1, { tipK: .2 }); }
+function duck(x, z) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(.5, 18, 14), T.yellow); b.scale.set(1.2, .8, 1); b.position.y = .25; g.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), T.yellow); h.position.set(.42, .78, 0); g.add(h); const bk = new THREE.Mesh(new THREE.ConeGeometry(.11, .26, 10), T.coral); bk.rotation.z = -Math.PI / 2; bk.position.set(.78, .74, 0); g.add(bk); const tl = new THREE.Mesh(new THREE.ConeGeometry(.16, .3, 10), T.yellow); tl.rotation.z = .9; tl.position.set(-.6, .45, 0); g.add(tl);
+  [.14, -.14].forEach(dz => { const e = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), T.ink); e.position.set(.66, .86, dz); g.add(e); }); g.rotation.y = z * 1.3; addProp(g, x, z, .6, 'block', 1, { tipK: .3 }); }
+[[6, -4], [7.6, -2.6], [-7, 5], [3, 6.5]].forEach(([x, z]) => buoy(x, z));
+[[-4, -5, T.wood], [-5.2, -5.4, T.cream], [9, 3, T.wood]].forEach(([x, z, m]) => crate(x, z, m));
+[[-2, 7], [-3.4, 7.8], [-2.6, 8.9], [5, -8], [-9, -2]].forEach(([x, z]) => duck(x, z));
+[[14, 8], [-15, -7], [12, -13], [-13, 12], [20, -3], [-20, 2], [18, 10], [-17, -13]].forEach(([x, z], i) => { x *= SC; z *= SC; if (awayFromGates(x, z, 7.5)) (i % 3 === 0 ? duck : i % 3 === 1 ? buoy : (a, b) => crate(a, b, T.wood))(x, z); });
+gates.forEach((g, i) => { const a = (i + .5) / gates.length * Math.PI * 2 - Math.PI / 2, r = GATE_R + 5; (i % 2 ? duck : buoy)(Math.cos(a) * r, Math.sin(a) * r); });
+// 天空的東西：小雲朵（軟軟的）、熱氣球（撞了會飄走、會響）
+buildMode = 'sky';
+function cloud(x, z, s = 1) { const g = new THREE.Group(); [[0, 0, 0, .8], [.7, -.1, .1, .58], [-.68, -.12, -.1, .52]].forEach(([dx, dy, dz, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), T.cloud); m.position.set(dx, dy, dz); m.scale.y = .8; g.add(m); }); g.scale.setScalar(s); addProp(g, x, z, .95 * s, 'bush', 1, { y0: FLY, tipK: .12 }); }
+function balloon(x, z, m) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(.85, 20, 16), m); b.scale.y = 1.12; b.position.y = .75; g.add(b); const band = new THREE.Mesh(new THREE.TorusGeometry(.84, .07, 8, 28), T.cream); band.rotation.x = Math.PI / 2; band.position.y = .8; g.add(band); const neck = new THREE.Mesh(new THREE.CylinderGeometry(.3, .16, .4, 12), m); neck.position.y = -.25; g.add(neck); const bk = new THREE.Mesh(new THREE.BoxGeometry(.42, .34, .42), T.wood); bk.position.y = -.72; g.add(bk); addProp(g, x, z, .85, 'pin', 2, { y0: FLY - .1, tipK: .3 }); }
+[[6, -4, 1], [-4, -5, 1.2], [3, 6, 1.1], [-8, 3, .9], [9, 4, 1]].forEach(([x, z, s]) => cloud(x, z, s));
+[[-7, 6, ACCM[1 % ACCM.length]], [7, -8, T.coral], [-2, 9, T.yellow]].forEach(([x, z, m]) => balloon(x, z, m));
+[[14, 8], [-15, -7], [12, -13], [-13, 12], [20, -3], [-20, 2], [18, 10], [-17, -13]].forEach(([x, z], i) => { x *= SC; z *= SC; if (awayFromGates(x, z, 6)) cloud(x, z, 1 + (i % 3) * .2); });
+gates.forEach((g, i) => { const a = (i + .5) / gates.length * Math.PI * 2 - Math.PI / 2, r = GATE_R + 4; if (i % 2) cloud(Math.cos(a) * r, Math.sin(a) * r, 1.2); else balloon(Math.cos(a) * r, Math.sin(a) * r, ACCM[i]); });
+buildMode = 'land';
+
+// ---------- 主角：小車／空拍機／船（car 是外層容器，位置、方向、壓扁回彈都作用在它身上）＋大頭小孩駕駛 ----------
 const car = new THREE.Group(); scene.add(car);
-const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, .6, 1.05), T.coral); body.position.y = .55; car.add(body);
-const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.78, .22, 1.1), T.cream); bumper.position.y = .36; car.add(bumper);
-const seat = new THREE.Mesh(new THREE.BoxGeometry(.7, .35, .9), T.cream); seat.position.set(-.35, .95, 0); car.add(seat);
-const lamps = [[.86, .62, .33], [.86, .62, -.33]].map(([x, y, z]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), T.yellow); l.position.set(x, y, z); car.add(l); return l; });
-const wheels = [[.55, .56], [.55, -.56], [-.55, .56], [-.55, -.56]].map(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .24, 18), T.ink); w.rotation.x = Math.PI / 2; w.position.set(x, .3, z); car.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .26, 10), T.cream); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); car.add(hub); return w; });
+const carG = new THREE.Group(); car.add(carG);
+const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, .6, 1.05), T.coral); body.position.y = .55; carG.add(body);
+const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.78, .22, 1.1), T.cream); bumper.position.y = .36; carG.add(bumper);
+const seat = new THREE.Mesh(new THREE.BoxGeometry(.7, .35, .9), T.cream); seat.position.set(-.35, .95, 0); carG.add(seat);
+const lamps = [[.86, .62, .33], [.86, .62, -.33]].map(([x, y, z]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), T.yellow); l.position.set(x, y, z); carG.add(l); return l; });
+const wheels = [[.55, .56], [.55, -.56], [-.55, .56], [-.55, -.56]].map(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .24, 18), T.ink); w.rotation.x = Math.PI / 2; w.position.set(x, .3, z); carG.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .26, 10), T.cream); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); carG.add(hub); return w; });
 // 大頭小孩：圓頭、瀏海、丸子頭、兩顆眼睛、紅臉頰
 const kid = new THREE.Group(); kid.position.set(-.15, 1.0, 0); car.add(kid);
 const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .25, 4, 10), T.cream); torso.position.y = .25; kid.add(torso);
@@ -178,7 +236,37 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 24, 18), T.skin); head
 const hair = new THREE.Mesh(new THREE.SphereGeometry(.45, 24, 18, 0, Math.PI * 2, 0, Math.PI * .55), T.hair); hair.position.y = .9; hair.rotation.y = Math.PI / 2; kid.add(hair);
 const bun = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10), T.hair); bun.position.set(-.25, 1.25, 0); kid.add(bun);
 [.16, -.16].forEach(z => { const e = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), T.ink); e.position.set(.36, .82, z); kid.add(e); const c = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), T.cheek); c.position.set(.3, .72, z * 1.5); c.scale.z = .5; kid.add(c); });
-shadowed(car);
+// 船：珊瑚紅船身、米白船舷、木桅杆＋三角帆、黃色小旗（船頭朝 +x）
+const boatG = new THREE.Group(); car.add(boatG);
+{ const hs = new THREE.Shape(); hs.moveTo(-1.1, -.5); hs.quadraticCurveTo(.5, -.85, 1.4, 0); hs.quadraticCurveTo(.5, .85, -1.1, .5); hs.closePath();
+  const ex = (d, bv) => { const g = new THREE.ExtrudeGeometry(hs, { depth: d, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 3, curveSegments: 18 }); g.rotateX(-Math.PI / 2); return g; };
+  const hull = new THREE.Mesh(ex(.5, .09), T.coral); hull.position.y = -.12; boatG.add(hull);
+  const rim = new THREE.Mesh(ex(.08, .04), T.cream); rim.scale.set(1.05, 1, 1.07); rim.position.y = .46; boatG.add(rim);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 2.1, 10), T.woodDark); mast.position.set(.05, 1.55, 0); boatG.add(mast);
+  const sail = new THREE.Mesh(new THREE.ConeGeometry(.62, 1.65, 3), T.cream); sail.position.set(.3, 1.68, 0); boatG.add(sail); boatG.userData.sail = sail;   // 三角錐的帆：從哪邊看都是三角形
+  const fs = new THREE.Shape(); fs.moveTo(0, 0); fs.lineTo(-.42, .12); fs.lineTo(0, .24); fs.closePath();
+  const flag = new THREE.Mesh(new THREE.ExtrudeGeometry(fs, { depth: .03, bevelEnabled: false }), T.yellow); flag.position.set(.02, 2.34, -.015); boatG.add(flag);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), T.yellow); lamp.position.set(1.32, .5, 0); boatG.add(lamp); }
+// 船後面的水波：一圈一圈散開
+const wakes = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.5, .64, 28), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.life = 0; scene.add(m); return m; });
+let wakeI = 0, wakeT = 0;
+// 空拍機：四軸、對角的螺旋槳同一個顏色（造型照《空拍機小飛手》），前面一顆相機
+const droneG = new THREE.Group(); droneG.position.y = FLY; car.add(droneG);
+const rotors = [];
+{ const b = new THREE.Mesh(new THREE.SphereGeometry(.55, 24, 18), T.cream); b.scale.set(1.25, .5, 1); droneG.add(b);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.34, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), T.coral); cap.scale.set(1.2, .6, 1); cap.position.y = .16; droneG.add(cap);
+  [Math.PI / 4, -Math.PI / 4].forEach(a => { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.5, 10), T.ink); arm.rotation.set(0, a, Math.PI / 2); droneG.add(arm); });
+  [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([sx, sz], i) => { const x = sx * .88, z = sz * .88, m = i < 2 ? T.coral : T.blue;
+    const mo = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .3, 14), T.ink); mo.position.set(x, .1, z); droneG.add(mo);
+    const r = new THREE.Group(); r.position.set(x, .3, z); const bl = new THREE.Mesh(new THREE.BoxGeometry(1.15, .04, .15), m); r.add(bl); const hubc = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), T.cream); r.add(hubc);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(.58, 28), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, .31, z); disc.userData.noShadow = true; droneG.add(disc);
+    r.userData.dir = i < 2 ? 1 : -1; r.rotation.y = i; droneG.add(r); rotors.push(r); });
+  [.36, -.36].forEach(z => { const sk = new THREE.Mesh(new THREE.CapsuleGeometry(.05, 1.1, 4, 8), T.ink); sk.rotation.z = Math.PI / 2; sk.position.set(0, -.5, z); droneG.add(sk); [.35, -.35].forEach(x => { const st = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .34, 8), T.ink); st.position.set(x, -.34, z * .9); droneG.add(st); }); });
+  const cam = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), T.ink); cam.position.set(.62, -.14, 0); droneG.add(cam);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .08, 14), T.blue); lens.rotation.z = Math.PI / 2; lens.position.set(.81, -.14, 0); droneG.add(lens);
+  [.3, -.3].forEach(z => { const l = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), T.yellow); l.position.set(.6, .06, z); droneG.add(l); });
+  droneG.scale.setScalar(1.15); }
+shadowed(car); car.traverse(o => { if (o.userData.noShadow) o.castShadow = o.receiveShadow = false; });
 const S = { x: 0, z: 0, h: Math.PI / 2, v: 0, steer: 0 };
 car.position.set(S.x, 0, S.z);
 
@@ -210,14 +298,15 @@ Object.keys(SND).forEach(k => SND[k] = safe2(SND[k]));
 let eng = null;
 function engine() {
   if (eng) return;
-  try { const A = ac(); const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = 'sine'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 220; g.gain.value = 0; o.connect(f).connect(g); g.connect(A.destination); o.start(); eng = { o, g, A }; } catch (e) { eng = null; }
+  try { const A = ac(); const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = 'sine'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0; o.connect(f).connect(g); g.connect(A.destination); o.start(); eng = { o, g, A }; } catch (e) { eng = null; }
 }
-function engineSet(speed) { if (!eng) return; const v = Math.abs(speed); eng.o.frequency.setTargetAtTime(50 + v * 60, eng.A.currentTime, .1); eng.g.gain.setTargetAtTime((on() ? .04 : 0) * Math.min(1, .2 + v), eng.A.currentTime, .15); }
+function engineSet(speed) { if (!eng) return; const v = Math.abs(speed); const [f0, f1] = MODE === 'sky' ? [118, 46] : MODE === 'sea' ? [42, 26] : [50, 60]; eng.o.frequency.setTargetAtTime(f0 + v * f1, eng.A.currentTime, .1); eng.g.gain.setTargetAtTime((on() ? .04 : 0) * Math.min(1, .2 + v), eng.A.currentTime, .15); }
 
 // ---------- 控制：鍵盤 ＋ 手指搖桿 ----------
 const keys = {};
 addEventListener('keydown', ev => { keys[ev.code] = true; if (/Arrow|KeyW|KeyA|KeyS|KeyD/.test(ev.code)) { ev.preventDefault(); engine(); hintOff(); autoTarget = null; } });
 addEventListener('keyup', ev => { keys[ev.code] = false; });
+addEventListener('keydown', ev => { if (ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); setRide(RIDES[(RIDES.indexOf(MODE) + 1) % RIDES.length]); } });
 let stick = null; const stickEl = $('#stick'), knob = stickEl.firstElementChild;
 const canvas = $('#c');
 canvas.addEventListener('pointerdown', ev => { ac(); engine(); hintOff();
@@ -227,15 +316,16 @@ const hoverRay = new THREE.Raycaster(), hv = new THREE.Vector2(); let hovered = 
 canvas.addEventListener('pointermove', ev => {
   if (!stick && ev.pointerType === 'mouse') {
     hv.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); hoverRay.setFromCamera(hv, camera);
-    const hit = hoverRay.intersectObjects(props.map(p => p.mesh).concat(gates.map(g => g.grp)), true)[0];
+    const hit = hoverRay.intersectObjects(liveMeshes.concat(gates.map(g => g.grp)), true)[0];
     let target = null; if (hit) { let o = hit.object; while (o && !target) { const p = props.find(q => q.mesh === o); const g = gates.find(q => q.grp === o); target = p || g || null; o = o.parent; } }
     if (target !== hovered) { hovered = target; canvas.style.cursor = target ? 'pointer' : 'default'; if (target) { if (target.mesh) jelly(target, .18); else target.excite = Math.max(target.excite, .4); SND.tick(); } }
   }
   if (!stick) return; let dx = ev.clientX - stick.x, dy = ev.clientY - stick.y; const d = Math.hypot(dx, dy); if (d > 50) { dx *= 50 / d; dy *= 50 / d; } stick.dx = dx / 50; stick.dy = dy / 50; knob.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`; });
+let liveMeshes = [];   // 現在這個世界看得到的東西（setRide 更新）
 const tapRay = new THREE.Raycaster(), tv = new THREE.Vector2();
 function tapAt(x, y) {   // 點一下：門→車子開過去（再點一次就進去）；東西→晃一下、響一聲
   tv.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); tapRay.setFromCamera(tv, camera);
-  const hit = tapRay.intersectObjects(props.map(p => p.mesh).concat(gates.map(g => g.grp)), true)[0]; if (!hit) return;
+  const hit = tapRay.intersectObjects(liveMeshes.concat(gates.map(g => g.grp)), true)[0]; if (!hit) return;
   let o = hit.object; while (o) { const g = gates.find(q => q.grp === o); if (g) { pickGate(gates.indexOf(g)); return; } const p = props.find(q => q.mesh === o); if (p) { jelly(p, .5); p.spin = (Math.random() - .5) * 4; p.tip = Math.max(p.tip, .4); p.tipDir = Math.random() * 6.28; SND.bump(Math.floor(Math.random() * 9)); return; } o = o.parent; }
 }
 const stickUp = ev => { if (stick && Math.hypot(stick.dx, stick.dy) < .12 && ev.type === 'pointerup') tapAt(ev.clientX, ev.clientY); stick = null; stickEl.style.display = 'none'; };
@@ -288,17 +378,30 @@ function step(dt, t) {
   S.h += S.steer * 2.2 * dt * clamp(S.v / 3, -1, 1);
   S.x += Math.cos(S.h) * S.v * dt; S.z -= Math.sin(S.h) * S.v * dt;
   const rr = Math.hypot(S.x, S.z); if (rr > WORLD - 1.2) { S.x *= (WORLD - 1.2) / rr; S.z *= (WORLD - 1.2) / rr; if (Math.abs(S.v) > 1) { SND.tick(); squash(car, .4); } S.v *= -.3; }
-  car.position.set(S.x, 0, S.z); car.rotation.y = S.h; car.rotation.z = -S.steer * .07 * clamp(S.v / 5, 0, 1);
+  if (entering >= 0 && MODE === 'sea') S.v *= Math.pow(.002, dt);   // 船靠岸就停下來，不衝上沙灘
+  car.position.set(S.x, MODE === 'sea' ? waveH(S.x, S.z, t) : 0, S.z); car.rotation.y = S.h; car.rotation.z = -S.steer * .07 * clamp(S.v / 5, 0, 1);
   // 加速往後仰、煞車往前點頭；撞到會壓扁再彈回來（squash & stretch）
   const aX = (S.v - (S.pv || 0)) / Math.max(dt, .001); S.pv = S.v;
   car.rotation.x = lerp(car.rotation.x, 0, 1 - Math.pow(.01, dt)); car.rotation.z += clamp(-aX * .004, -.08, .08);
   const sq = springStep(car, dt);
   car.scale.set(1 - sq * .6, 1 + sq * 1.1, 1 - sq * .6);
-  kid.rotation.z = -S.steer * .15; kid.position.y = 1.0 + Math.abs(Math.sin(t * 18)) * .015 * Math.abs(S.v);
-  wheels.forEach(w => w.rotation.z -= S.v * dt * 3.3);
+  kid.rotation.z = -S.steer * .15; kid.position.y = kidY + Math.abs(Math.sin(t * 18)) * .015 * Math.abs(S.v);
+  if (MODE === 'land') wheels.forEach(w => w.rotation.z -= S.v * dt * 3.3);
+  else if (MODE === 'sky') {   // 空拍機：上下飄、往前飛就低頭、轉彎就側傾、螺旋槳一直轉
+    droneG.position.y = FLY + Math.sin(t * 2.3) * .12;
+    droneG.rotation.z = lerp(droneG.rotation.z, -clamp(S.v / 9, -1, 1) * .26, 1 - Math.pow(.01, dt)); droneG.rotation.x = lerp(droneG.rotation.x, -S.steer * .3 * clamp(S.v / 4, 0, 1), 1 - Math.pow(.01, dt));
+    rotors.forEach(r => r.rotation.y += r.userData.dir * dt * (34 + Math.abs(S.v) * 3));
+  } else {                     // 船：跟著浪搖，帆輕輕擺，後面留下一圈圈水波
+    car.rotation.z += Math.sin(t * 1.7) * .05; car.rotation.x = Math.sin(t * 1.3 + 1) * .035;
+    boatG.userData.sail.rotation.y = Math.sin(t * 1.1) * .15 - S.steer * .3;
+    wakeT -= dt; if (Math.abs(S.v) > 1.5 && wakeT <= 0) { wakeT = .2; const w = wakes[wakeI++ % wakes.length]; w.position.set(S.x - Math.cos(S.h) * 1.1, .12, S.z + Math.sin(S.h) * 1.1); w.userData.life = 1; w.visible = true; }
+    waterStep(t);
+  }
+  wakes.forEach(w => { if (!w.visible) return; w.userData.life -= dt * .7; const l = w.userData.life; if (l <= 0 || MODE !== 'sea') { w.visible = false; return; } w.scale.setScalar(1 + (1 - l) * 2.6); w.material.opacity = l * .55; });
   engineSet(S.v / maxV);
 
   props.forEach(p => {
+    if (p.mode !== MODE) return;
     const dx = p.x - S.x, dz = p.z - S.z, d = Math.hypot(dx, dz), minD = p.r + .9;
     if (d < minD && d > .001) {
       const nx = dx / d, nz = dz / d, push = Math.max(1.5, Math.abs(S.v) * .9);
@@ -309,10 +412,10 @@ function step(dt, t) {
     }
     p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.pow(.05, dt); p.vz *= Math.pow(.05, dt);
     const r2 = Math.hypot(p.x, p.z); if (r2 > WORLD - 1.2) { p.x *= (WORLD - 1.2) / r2; p.z *= (WORLD - 1.2) / r2; }
-    p.mesh.position.set(p.x, 0, p.z);
+    p.mesh.position.set(p.x, p.y0 + (MODE === 'sea' ? waveH(p.x, p.z, t) : MODE === 'sky' ? Math.sin(t * 1.3 + p.x) * .12 : 0), p.z);
     const psq = springStep(p.mesh, dt, 140, 7); p.mesh.scale.set(1 - psq * .5, 1 + psq, 1 - psq * .5);
     if (p.tip > 0) {
-      const k = Math.sin(Math.min(1, p.tip) * Math.PI);
+      const k = Math.sin(Math.min(1, p.tip) * Math.PI) * p.tipK;
       p.mesh.rotation.set(Math.sin(p.tipDir) * -k * 1.1, p.mesh.rotation.y + p.spin * dt, Math.cos(p.tipDir) * k * 1.1);
       p.tip -= dt * .55;
       if (p.tip <= 0) p.mesh.rotation.set(0, p.mesh.rotation.y, 0);
@@ -322,7 +425,7 @@ function step(dt, t) {
   gates.forEach((g, i) => {
     const d = Math.hypot(g.x - S.x, g.z - S.z);
     g.near = clamp(1 - (d - 3) / 6, 0, 1);
-    if (d < 2.8 && entering < 0) enterGate(i);
+    if (d < (MODE === 'sea' ? 5.4 : 2.8) && entering < 0) enterGate(i);   // 船：碰到沙島的岸邊就算到了
     g.excite = Math.max(0, g.excite - dt);
     // 光暈呼吸：越近越亮；第一次靠近時叮一聲
     const breathe = .5 + .5 * Math.sin(t * 2.2 + i);
@@ -388,12 +491,13 @@ const fGeo = new THREE.BufferGeometry(); fGeo.setAttribute('position', new THREE
 const flakes = new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0xF7C6D0, size: .34, map: dotTex, transparent: true, opacity: 0, depthWrite: false })); scene.add(flakes);
 
 let night = 0, season = 0;
+const SKYTINT = col(0xBCDDF0), SEATINT = col(0xCFE8EE);
 function cycle(now, dt) {
   const T = ((now - t0) / DAY) % 1, Yr = ((now - t0) / YEAR) % 1;
   // --- 一天：找到前後兩個關鍵畫面，混合 ---
   let k = 0; while (DAYKEYS[k + 1][0] < T) k++;
   const A = DAYKEYS[k], B = DAYKEYS[k + 1], f = smooth((T - A[0]) / (B[0] - A[0]));
-  lerpCol(scene.background, A[1], B[1], f); scene.fog.color.copy(scene.background);
+  lerpCol(scene.background, A[1], B[1], f);
   lerpCol(hemi.color, A[2], B[2], f); lerpCol(hemi.groundColor, A[3], B[3], f); hemi.intensity = lerp(A[6], B[6], f);
   lerpCol(sun.color, A[4], B[4], f); sun.intensity = lerp(A[5], B[5], f);
   // 太陽從東邊（畫面右）升起、西邊落下；晚上換月亮從另一邊走
@@ -401,6 +505,8 @@ function cycle(now, dt) {
   const sx = Math.cos(a) * 55, sy = up * 55, sz = -22;
   skyDot(skySun, up, Math.cos(a)); skyDot(skyMoon, -up, -Math.cos(a));
   night = clamp((-up + .12) / .3, 0, 1);
+  if (MODE !== 'land') scene.background.lerp(MODE === 'sky' ? SKYTINT : SEATINT, (MODE === 'sky' ? .8 : .5) * (1 - night * .85));   // 天空、海洋：白天的底色偏藍
+  scene.fog.color.copy(scene.background);
   const lx = up > .08 ? sx : -sx, ly = Math.max(10, Math.abs(sy)), lz = sz;        // 光的方向：白天跟太陽，晚上跟月亮
   sun.position.set(S.x + lx * .5, ly * .5 + 6, S.z + lz * .5); sun.target.position.set(S.x, 0, S.z); sun.target.updateMatrixWorld();
   lampL.intensity = night * 30;
@@ -455,6 +561,26 @@ function camAim(x, z, yaw) {
   return { x: x + sy * b, z: z + cy * b, lx: x - sy * a, lz: z - cy * a };
 }
 
+// ---------- 換主角：小車＋陸地／空拍機＋天空／船＋海洋 ----------
+let kidY = 1.0;
+const rideBtns = [...document.querySelectorAll('#rides button')];
+function setRide(m, quiet) {
+  MODE = RIDES.includes(m) ? m : 'land';
+  try { localStorage.setItem('hub-ride', MODE); } catch (e) {}
+  carG.visible = MODE === 'land'; droneG.visible = MODE === 'sky'; boatG.visible = MODE === 'sea';
+  kid.visible = MODE !== 'sky'; kidY = MODE === 'sea' ? .42 : 1.0; kid.position.x = MODE === 'sea' ? -.62 : -.15;
+  ground.visible = MODE === 'land'; edge.visible = MODE !== 'sky'; water.visible = MODE === 'sea'; skyG.visible = MODE === 'sky';
+  gates.forEach(g => { Object.values(g.base).flat().forEach(o => o.visible = false); g.base[MODE].forEach(o => o.visible = true); g.glow.position.y = MODE === 'sea' ? .23 : .03; g.glow.scale.setScalar(1); });
+  props.forEach(p => { p.mesh.visible = p.mode === MODE; });
+  liveMeshes = props.filter(p => p.mode === MODE).map(p => p.mesh); hovered = null;
+  lampL.position.y = MODE === 'sky' ? FLY : .6;
+  car.rotation.x = 0;
+  rideBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.ride === MODE ? 'true' : 'false'));
+  if (!quiet) { squash(car, .5); SND.pick(RIDES.indexOf(MODE)); }
+}
+rideBtns.forEach(b => b.addEventListener('click', () => { try { ac(); engine(); } catch (e) {} hintOff(); setRide(b.dataset.ride); b.blur(); }));
+setRide(MODE, true);
+
 let prev = performance.now(), raf = 0;
 setInterval(() => { if (performance.now() - prev > 45) { if (raf) cancelAnimationFrame(raf); raf = 0; frame(performance.now()); } }, 20);
 function frame(now) {
@@ -483,6 +609,7 @@ window.__hub = {
     const m = camAim(x, z, camYaw); camera.position.set(m.x, camH(), m.z); camera.lookAt(m.lx, 0, m.lz); camera.updateMatrixWorld();
   },
   yaw: () => +camYaw.toFixed(3),
+  ride: m => { if (m) setRide(m, true); return MODE; }, pos: () => [+S.x.toFixed(2), +S.z.toFixed(2)], entering: () => entering,
   onScreen: () => gates.map((g, i) => { const s = toScreen(g.grp, camera, 1.2); return s.z < 1 && s.x >= 0 && s.x <= innerWidth && s.y >= 0 && s.y <= innerHeight ? i : -1; }).filter(i => i >= 0),
 };
 })();
